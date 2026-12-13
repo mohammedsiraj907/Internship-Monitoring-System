@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API = axios.create({
-  baseURL: 'https://backend-7aax.onrender.com',
+  baseURL: 'https://backend-7aax.onrender.com/api',
 });
 
 // Attach JWT token to every request
