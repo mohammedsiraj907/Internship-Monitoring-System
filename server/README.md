@@ -54,3 +54,16 @@ http://localhost:5173
 ```
 
 The root `.env` should set `VITE_API_URL=http://localhost:5000/api`.
+
+## Deploy frontend and backend to Render
+
+The root `render.yaml` defines a backend web service and a static frontend.
+In Render, create or sync a Blueprint using this repository and provide the
+requested `MONGO_URI`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` values. Render
+generates `JWT_SECRET` automatically. The MongoDB Atlas network access rules
+must allow connections from Render. Keep these values in Render's Environment
+settings; do not put production credentials in `.env` files or commit them.
+
+The frontend is built with `VITE_API_URL=https://backend-7aax.onrender.com/api`.
+If your backend service uses a different Render hostname, update this value in
+`render.yaml` and sync the Blueprint before deploying the frontend.
