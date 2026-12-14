@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import StatCard from '../components/StatCard';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../context/toastContextValue';
 import { getLoggedInUser } from '../services/dataService';
 import { fetchMentorInterns } from '../services/userService';
 import { fetchFeedbackByMentor, createNewFeedback, removeFeedback } from '../services/feedbackService';
@@ -27,7 +27,7 @@ const MentorFeedback = () => {
   const loggedInUser = getLoggedInUser() || {};
   const currentMentorId = loggedInUser.id || loggedInUser._id;
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [internsRes, feedbackRes] = await Promise.all([
@@ -49,11 +49,11 @@ const MentorFeedback = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentMentorId]);
 
   useEffect(() => {
     fetchData();
-  }, [currentMentorId]);
+  }, [fetchData]);
 
   const myInterns = allInterns;
 

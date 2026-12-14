@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import StatCard from '../components/StatCard';
 import DashboardChart from '../components/DashboardChart';
 import { getLoggedInUser } from '../services/dataService';
@@ -23,7 +23,7 @@ const Progress = () => {
   const loggedInUser = getLoggedInUser() || {};
   const currentInternId = loggedInUser.id || loggedInUser._id;
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [tasksRes, progressRes] = await Promise.all([
@@ -37,11 +37,11 @@ const Progress = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentInternId]);
 
   useEffect(() => {
     fetchData();
-  }, [currentInternId]);
+  }, [fetchData]);
 
   const myTasks = allTasks.filter((t) => {
     const tInternId = t.internId?._id || t.internId || '';

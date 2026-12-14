@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import StatCard from '../components/StatCard';
 import { getLoggedInUser } from '../services/dataService';
 import { fetchMentorInterns } from '../services/userService';
@@ -21,7 +21,7 @@ const MyInterns = () => {
   const loggedInUser = getLoggedInUser() || {};
   const currentMentorId = loggedInUser.id || loggedInUser._id;
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [internsRes, progressRes] = await Promise.all([
@@ -43,11 +43,11 @@ const MyInterns = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentMentorId]);
 
   useEffect(() => {
     fetchData();
-  }, [currentMentorId]);
+  }, [fetchData]);
 
   const myAssignments = allInterns.map(i => ({
     _id: i.assignmentId,

@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'https://backend-7aax.onrender.com',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
 });
 
 // Attach JWT token to every request
@@ -16,7 +16,7 @@ API.interceptors.request.use((config) => {
 // Auth
 export const loginUser = (credentials) => API.post('/auth/login', credentials);
 export const registerUser = (data) => API.post('/auth/register', data);
-export const resetPasswordUser = (data) => API.post('/auth/reset-password', data);
+export const updatePassword = (data) => API.put('/auth/password', data);
 
 // Admin
 export const getAllMentors = () => API.get('/admin/mentors');

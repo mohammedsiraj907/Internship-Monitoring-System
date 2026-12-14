@@ -6,13 +6,25 @@ const Task = require('../models/Task');
 const Feedback = require('../models/Feedback');
 
 const createUser = async ({ name, email, role, ...extra }) => {
-  const exists = await User.findOne({ email: email.toLowerCase() });
-  if (exists) return exists;
-  
-  // Generate secure temporary password
+  if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim()) {
+    const error = new Error('Name and email are required');
+    error.statusCode = 400;
+    throw error;
+  }
+  const normalizedEmail = email.trim().toLowerCase();
+  const exists = await User.findOne({ email: normalizedEmail });
+  if (exists) {
+    const error = new Error('An account with this email already exists');
+    error.statusCode = 409;
+    throw error;
+  }
+
   const tempPassword = `Temp@${crypto.randomBytes(6).toString('hex')}`;
   const hashed = await bcrypt.hash(tempPassword, 10);
-  return User.create({ name, email, password: hashed, role, ...extra });
+  const user = await User.create({ name, email: normalizedEmail, password: hashed, role, ...extra });
+  const safeUser = user.toObject();
+  delete safeUser.password;
+  return { user: safeUser, tempPassword };
 };
 
 exports.getMentors = async (req, res) => {
@@ -27,19 +39,31 @@ exports.getInterns = async (req, res) => {
 
 exports.addMentor = async (req, res) => {
   try {
-    const mentor = await createUser({ ...req.body, role: 'Mentor' });
-    res.status(201).json({ message: 'Mentor added successfully', mentor });
+    const { user: mentor, tempPassword } = await createUser({
+      name: req.body.name,
+      email: req.body.email,
+      department: req.body.department,
+      role: 'Mentor'
+    });
+    res.status(201).json({ message: 'Mentor added successfully', mentor, temporaryPassword: tempPassword });
   } catch (error) {
-    res.status(500).json({ message: 'Unable to add mentor', error: error.message });
+    const statusCode = error.statusCode || (error.code === 11000 ? 409 : 500);
+    res.status(statusCode).json({ message: 'Unable to add mentor', error: error.message });
   }
 };
 
 exports.addIntern = async (req, res) => {
   try {
-    const intern = await createUser({ ...req.body, role: 'Intern' });
-    res.status(201).json({ message: 'Intern added successfully', intern });
+    const { user: intern, tempPassword } = await createUser({
+      name: req.body.name,
+      email: req.body.email,
+      project: req.body.project,
+      role: 'Intern'
+    });
+    res.status(201).json({ message: 'Intern added successfully', intern, temporaryPassword: tempPassword });
   } catch (error) {
-    res.status(500).json({ message: 'Unable to add intern', error: error.message });
+    const statusCode = error.statusCode || (error.code === 11000 ? 409 : 500);
+    res.status(statusCode).json({ message: 'Unable to add intern', error: error.message });
   }
 };
 

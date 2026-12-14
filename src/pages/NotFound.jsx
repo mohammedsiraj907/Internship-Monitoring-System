@@ -9,7 +9,7 @@ const NotFound = () => {
         <div className="shape shape-2"></div>
       </div>
 
-      <div className="auth-card" style={{ textAlign: 'center', maxWidth: '480px', padding: '40px' }}>
+      <div className="login-card" style={{ textAlign: 'center', maxWidth: '480px', padding: '40px' }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(37, 99, 235, 0.1)', color: 'var(--primary-royal)', marginBottom: '24px' }}>
           <HelpCircle size={44} />
         </div>
@@ -18,7 +18,7 @@ const NotFound = () => {
         <p style={{ color: 'var(--text-secondary)', marginBottom: '32px', fontSize: '15px' }}>
           The page you are looking for doesn't exist, has been removed, or is temporarily unavailable.
         </p>
-        <Link to="/" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', textDecoration: 'none', width: '100%' }}>
+        <Link to="/" className="login-btn" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', textDecoration: 'none', width: '100%' }}>
           <ArrowLeft size={16} />
           <span>Back to Home</span>
         </Link>

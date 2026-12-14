@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/authContextValue';
 import { loginUser } from '../services/api';
 import { 
   Mail, 
@@ -148,9 +148,6 @@ const Login = () => {
               <div className="form-group">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <label htmlFor="password" style={{ margin: 0 }}>Password</label>
-                  <Link to="/reset-password" style={{ fontSize: '12px', color: 'var(--primary-royal)', textDecoration: 'none', fontWeight: 500 }}>
-                    Forgot Password?
-                  </Link>
                 </div>
                 <div className="input-wrapper">
                   <Lock className="input-icon" size={18} />

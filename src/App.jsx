@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import AuthProvider from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
@@ -23,14 +23,6 @@ import Unauthorized from './pages/Unauthorized';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import './index.css';
-
-const RoleRedirect = () => {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/login" />;
-  if (user.role === 'Admin') return <Navigate to="/admin/dashboard" />;
-  if (user.role === 'Mentor') return <Navigate to="/mentor/dashboard" />;
-  return <Navigate to="/intern/dashboard" />;
-};
 
 const MentorLayout = () => {
   return (
@@ -64,7 +56,11 @@ function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/reset-password" element={
+              <ProtectedRoute>
+                <ResetPassword />
+              </ProtectedRoute>
+            } />
             <Route path="/403" element={<Unauthorized />} />
             <Route path="/" element={<Home />} />
 

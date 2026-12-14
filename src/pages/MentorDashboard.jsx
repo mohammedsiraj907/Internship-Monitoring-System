@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import StatCard from '../components/StatCard';
 import DashboardChart from '../components/DashboardChart';
 import { getLoggedInUser } from '../services/dataService';
@@ -33,7 +33,7 @@ const MentorDashboard = () => {
   const loggedInUser = getLoggedInUser() || {};
   const currentMentorId = loggedInUser.id || loggedInUser._id;
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [tasksRes, internsRes, progressRes, feedbackRes, meetingsRes] = await Promise.all([
@@ -62,11 +62,11 @@ const MentorDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentMentorId]);
 
   useEffect(() => {
     fetchData();
-  }, [currentMentorId]);
+  }, [fetchData]);
 
   const myAssignments = allInterns.map(i => ({
     _id: i.assignmentId,

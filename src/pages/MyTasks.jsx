@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import StatCard from '../components/StatCard';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../context/toastContextValue';
 import { getLoggedInUser } from '../services/dataService';
-import { fetchTasks, updateExistingTask, uploadTaskEvidence, downloadTaskEvidence } from '../services/taskService';
+import { fetchTasks, updateExistingTask, uploadTaskEvidence, downloadTaskEvidence, getEvidenceDownloadErrorMessage } from '../services/taskService';
 import { fetchInternProgress } from '../services/progressService';
 import { 
   CheckSquare, 
@@ -25,7 +25,7 @@ const MyTasks = () => {
   const loggedInUser = getLoggedInUser() || {};
   const currentInternId = loggedInUser.id || loggedInUser._id;
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [tasksRes, progressRes] = await Promise.all([
@@ -39,11 +39,11 @@ const MyTasks = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentInternId]);
 
   useEffect(() => {
     fetchData();
-  }, [currentInternId]);
+  }, [fetchData]);
 
   const myTasks = allTasks.filter((t) => {
     const tInternId = t.internId?._id || t.internId || '';
@@ -105,7 +105,7 @@ const MyTasks = () => {
       link.remove();
       window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      showToast(error.response?.data?.message || 'Unable to download evidence', 'error');
+      showToast(await getEvidenceDownloadErrorMessage(error, 'Unable to download evidence'), 'error');
     }
   };
 

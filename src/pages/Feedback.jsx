@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import StatCard from '../components/StatCard';
 import { getLoggedInUser } from '../services/dataService';
 import { fetchFeedbackByIntern } from '../services/feedbackService';
@@ -14,7 +14,7 @@ const Feedback = () => {
   const loggedInUser = getLoggedInUser() || {};
   const currentInternId = loggedInUser.id || loggedInUser._id;
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const feedbackRes = await fetchFeedbackByIntern(currentInternId);
@@ -24,11 +24,11 @@ const Feedback = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentInternId]);
 
   useEffect(() => {
     fetchData();
-  }, [currentInternId]);
+  }, [fetchData]);
 
   const renderStars = (rating) => '⭐'.repeat(rating || 5);
 

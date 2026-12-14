@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Navbar from '../components/Navbar';
 import StatCard from '../components/StatCard';
 import DashboardChart from '../components/DashboardChart';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../context/toastContextValue';
 import {
   Users,
   GraduationCap,
@@ -13,13 +13,10 @@ import {
   MessageSquare,
   Calendar,
   Search,
-  Plus,
   PlusCircle,
   TrendingUp,
-  UserCheck,
   ChevronLeft,
   ChevronRight,
-  Edit2,
   Trash2
 } from 'lucide-react';
 import {
@@ -79,7 +76,7 @@ const AdminDashboard = () => {
   const itemsPerPage = 5;
 
   // ── Load live data ──
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [mentorsRes, internsRes, assignmentsRes, tasksRes, progressRes, feedbackRes, meetingsRes] = await Promise.all([
@@ -103,11 +100,11 @@ const AdminDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const stats = {
     totalMentors: mentors.length,
@@ -132,8 +129,13 @@ const AdminDashboard = () => {
     e.preventDefault();
     if (!mentorForm.name || !mentorForm.email) return;
     try {
-      await createMentor(mentorForm);
-      showToast('Mentor added successfully!', 'success');
+      const response = await createMentor(mentorForm);
+      const temporaryPassword = response.data.temporaryPassword;
+      showToast(
+        temporaryPassword ? `Mentor created. Temporary password: ${temporaryPassword}` : 'Mentor added successfully!',
+        temporaryPassword ? 'warning' : 'success',
+        15000
+      );
       setMentorForm({ name: '', email: '', department: '' });
       closeModal();
       await fetchData();
@@ -146,8 +148,13 @@ const AdminDashboard = () => {
     e.preventDefault();
     if (!internForm.name || !internForm.email) return;
     try {
-      await createIntern(internForm);
-      showToast('Intern added successfully!', 'success');
+      const response = await createIntern(internForm);
+      const temporaryPassword = response.data.temporaryPassword;
+      showToast(
+        temporaryPassword ? `Intern created. Temporary password: ${temporaryPassword}` : 'Intern added successfully!',
+        temporaryPassword ? 'warning' : 'success',
+        15000
+      );
       setInternForm({ name: '', email: '', project: '' });
       closeModal();
       await fetchData();

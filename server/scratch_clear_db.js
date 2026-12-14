@@ -1,8 +1,16 @@
 const mongoose = require('mongoose');
+const path = require('path');
 
-const mongoURI = 'mongodb://127.0.0.1:27017/mentortrack';
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 async function clearData() {
+  const mongoURI = process.env.MONGO_URI;
+  if (!mongoURI) {
+    console.error('MONGO_URI is not set. Add it to server/.env before running this cleanup script.');
+    process.exitCode = 1;
+    return;
+  }
+
   try {
     console.log('Connecting to database...');
     await mongoose.connect(mongoURI);
@@ -36,9 +44,12 @@ async function clearData() {
     console.log('Data cleanup completed successfully!');
   } catch (err) {
     console.error('Error cleaning database:', err);
+    process.exitCode = 1;
   } finally {
-    await mongoose.disconnect();
-    console.log('Disconnected from MongoDB.');
+    if (mongoose.connection.readyState) {
+      await mongoose.disconnect();
+      console.log('Disconnected from MongoDB.');
+    }
   }
 }
 

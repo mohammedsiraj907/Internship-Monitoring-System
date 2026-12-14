@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import StatCard from '../components/StatCard';
 import { getLoggedInUser } from '../services/dataService';
 import { fetchMeetingsByIntern } from '../services/meetingService';
@@ -18,7 +18,7 @@ const Meetings = () => {
   const loggedInUser = getLoggedInUser() || {};
   const currentInternId = loggedInUser.id || loggedInUser._id;
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const meetingsRes = await fetchMeetingsByIntern(currentInternId);
@@ -28,11 +28,11 @@ const Meetings = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentInternId]);
 
   useEffect(() => {
     fetchData();
-  }, [currentInternId]);
+  }, [fetchData]);
 
   const getStatusClass = (s) => {
     if (s === 'In Progress' || s === 'Active' || s === 'Scheduled') return 'status-active';

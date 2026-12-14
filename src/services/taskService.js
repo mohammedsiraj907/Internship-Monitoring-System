@@ -54,6 +54,19 @@ export const uploadTaskEvidence = (id, files) => api.uploadTaskEvidence(id, file
 
 export const downloadTaskEvidence = (id, filename) => api.downloadTaskEvidence(id, filename);
 
+export const getEvidenceDownloadErrorMessage = async (error, fallback) => {
+  const data = error.response?.data;
+  if (data instanceof Blob) {
+    try {
+      const payload = JSON.parse(await data.text());
+      return payload.message || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  return data?.message || fallback;
+};
+
 export const removeTask = async (id) => {
   if (isDemoMode()) {
     local.deleteTask(id);

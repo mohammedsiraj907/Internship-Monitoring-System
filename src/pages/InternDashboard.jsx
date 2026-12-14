@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import StatCard from '../components/StatCard';
 import { getLoggedInUser } from '../services/dataService';
 import { fetchInternMentor } from '../services/userService';
@@ -28,12 +28,15 @@ const InternDashboard = () => {
   const currentInternId = loggedInUser.id || loggedInUser._id;
   const currentInternEmail = loggedInUser.email || '';
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [tasksRes, mentorRes, progressRes, feedbackRes, meetingsRes] = await Promise.all([
         fetchTasks(),
-        fetchInternMentor(),
+        fetchInternMentor().catch((error) => {
+          if (error.response?.status === 404) return { data: null };
+          throw error;
+        }),
         fetchInternProgress(currentInternId),
         fetchFeedbackByIntern(currentInternId),
         fetchMeetingsByIntern(currentInternId)
@@ -53,11 +56,11 @@ const InternDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentInternId]);
 
   useEffect(() => {
     fetchData();
-  }, [currentInternId]);
+  }, [fetchData]);
 
   // Find assignment
   const internAssignment = allAssignments.find((a) => {
@@ -182,7 +185,7 @@ const InternDashboard = () => {
                   <span>{myMentor.department || 'Technology'}</span>
                 </div>
               </div>
-              <button className="contact-mentor-btn">Message Mentor</button>
+              <a className="contact-mentor-btn" href={`mailto:${myMentor.email}`}>Message Mentor</a>
             </div>
           ) : (
             <div className="empty-state" style={{ padding: '30px 20px' }}>

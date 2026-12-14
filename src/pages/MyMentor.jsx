@@ -89,7 +89,7 @@ const MyMentor = () => {
                   <span>{myMentor.department || 'Technology'}</span>
                 </div>
               </div>
-              <button className="contact-mentor-btn" style={{ width: '100%' }}>Message Mentor</button>
+              <a className="contact-mentor-btn" style={{ width: '100%' }} href={`mailto:${myMentor.email}`}>Message Mentor</a>
             </div>
           ) : (
             <div className="empty-state" style={{ padding: '40px 20px' }}>

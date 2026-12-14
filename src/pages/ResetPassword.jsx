@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { resetPasswordUser } from '../services/api';
+import { useNavigate } from 'react-router-dom';
+import { updatePassword } from '../services/api';
 import {
-  Mail,
   Lock,
   Compass,
   TrendingUp,
@@ -16,7 +15,7 @@ import {
 } from 'lucide-react';
 
 const ResetPassword = () => {
-  const [email, setEmail] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -43,14 +42,11 @@ const ResetPassword = () => {
     setLoading(true);
 
     try {
-      const res = await resetPasswordUser({ email, newPassword });
+      const res = await updatePassword({ currentPassword, newPassword });
       setSuccess(res.data.message || 'Password reset successful!');
-      setEmail('');
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setTimeout(() => {
-        navigate('/login');
-      }, 3000);
     } catch (err) {
       if (!err.response) {
         setError('Cannot connect to server. Please try again later.');
@@ -113,8 +109,8 @@ const ResetPassword = () => {
         <div className="login-right">
           <div className="login-card">
             <div className="login-card-header">
-              <h2>Reset Password</h2>
-              <p>Create a new password for your account</p>
+              <h2>Change Password</h2>
+              <p>Verify your current password before choosing a new one</p>
             </div>
 
             {error && (
@@ -127,21 +123,21 @@ const ResetPassword = () => {
             {success && (
               <div className="login-error" style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.18)', color: 'var(--accent-green)' }}>
                 <CheckCircle size={16} />
-                <span>{success} Redirecting to login...</span>
+                <span>{success}</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="login-form">
               <div className="form-group">
-                <label htmlFor="reset-email">Email Address</label>
+                <label htmlFor="current-password">Current Password</label>
                 <div className="input-wrapper">
-                  <Mail className="input-icon" size={18} />
+                  <Lock className="input-icon" size={18} />
                   <input
-                    id="reset-email"
-                    type="email"
-                    placeholder="Enter your email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    id="current-password"
+                    type="password"
+                    placeholder="Enter your current password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
                     required
                   />
                 </div>
@@ -205,7 +201,7 @@ const ResetPassword = () => {
                   <span className="btn-loader"></span>
                 ) : (
                   <>
-                    <span>Reset Password</span>
+                    <span>Change Password</span>
                     <ArrowRight size={16} />
                   </>
                 )}
@@ -213,7 +209,7 @@ const ResetPassword = () => {
             </form>
 
             <div className="auth-switch">
-              <p>Remember your password? <Link to="/login" className="auth-switch-link">Sign In</Link></p>
+              <p><button type="button" className="auth-switch-link" onClick={() => navigate(-1)}>Back to dashboard</button></p>
             </div>
 
             <div className="login-footer">

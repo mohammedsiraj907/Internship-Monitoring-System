@@ -1,6 +1,6 @@
 const Task = require('../models/Task');
-const User = require('../models/User');
 const Assignment = require('../models/Assignment');
+const { sameId, isValidId } = require('../utils/accessControl');
 
 // GET /api/progress/admin
 exports.getAdminProgress = async (req, res) => {
@@ -25,6 +25,10 @@ exports.getAdminProgress = async (req, res) => {
 exports.getMentorProgress = async (req, res) => {
   try {
     const { mentorId } = req.params;
+    if (!isValidId(mentorId)) return res.status(400).json({ message: 'Invalid mentor ID' });
+    if (req.user.role === 'Mentor' && !sameId(mentorId, req.user._id)) {
+      return res.status(403).json({ message: 'You can view only your progress' });
+    }
     const totalTasks = await Task.countDocuments({ mentorId });
     const completedTasks = await Task.countDocuments({ mentorId, status: 'Completed' });
     const pendingTasks = Math.max(totalTasks - completedTasks, 0);
@@ -66,6 +70,10 @@ exports.getMentorProgress = async (req, res) => {
 exports.getInternProgress = async (req, res) => {
   try {
     const { internId } = req.params;
+    if (!isValidId(internId)) return res.status(400).json({ message: 'Invalid intern ID' });
+    if (req.user.role === 'Intern' && !sameId(internId, req.user._id)) {
+      return res.status(403).json({ message: 'You can view only your progress' });
+    }
     const totalTasks = await Task.countDocuments({ internId });
     const completedTasks = await Task.countDocuments({ internId, status: 'Completed' });
     const pendingTasks = Math.max(totalTasks - completedTasks, 0);

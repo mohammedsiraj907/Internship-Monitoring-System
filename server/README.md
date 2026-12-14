@@ -13,31 +13,24 @@ This backend is created inside your existing React project folder.
 - Feedback APIs
 - MongoDB + Mongoose models
 
-## Demo Login Users
-
-These users are automatically created when the database is empty:
-
-```txt
-Admin:  admin@gmail.com  / 123456
-Mentor: mentor@gmail.com / 123456
-Intern: intern@gmail.com / 123456
-```
-
 ## Run Backend
 
 ```bash
 cd server
 npm install
-copy .env.example .env
-npm run dev
-```
-
-For Mac/Linux:
-
-```bash
 cp .env.example .env
 npm run dev
 ```
+
+On Windows PowerShell, use `Copy-Item .env.example .env`.
+
+Update `MONGO_URI` in `server/.env` to your MongoDB connection string and
+replace `JWT_SECRET` with a randomly generated secret of at least 32 characters.
+Do not commit `.env` or share its contents. Public registration supports Mentor
+and Intern accounts only. To seed an administrator, optionally set `ADMIN_NAME`,
+`ADMIN_EMAIL`, and `ADMIN_PASSWORD` in `server/.env`. `npm run seed` runs the
+same optional seeding operation manually. No demo accounts or passwords are
+created automatically.
 
 Backend runs on:
 
@@ -59,3 +52,5 @@ Frontend runs on:
 ```txt
 http://localhost:5173
 ```
+
+The root `.env` should set `VITE_API_URL=http://localhost:5000/api`.

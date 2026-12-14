@@ -43,7 +43,16 @@ export const fetchAssignments = async () => {
 
 export const createAssignment = async (data) => {
   if (isDemoMode()) {
-    return { data: { assignment: local.saveAssignment(data) } };
+    const mentor = local.getMentors().find((item) => String(item.id) === String(data.mentorId));
+    const intern = local.getInterns().find((item) => String(item.id) === String(data.internId));
+    if (!mentor || !intern) throw new Error('Select a valid mentor and intern');
+    const assignment = local.saveAssignment({
+      mentor: mentor.name,
+      intern: intern.name,
+      project: data.projectName
+    });
+    if (!assignment) throw new Error('Unable to create assignment');
+    return { data: { assignment } };
   }
   return api.assignMentor(data);
 };

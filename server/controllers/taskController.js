@@ -1,16 +1,32 @@
 const Task = require('../models/Task');
 const fs = require('fs');
 const path = require('path');
+const { hasActiveAssignment, sameId, isValidId } = require('../utils/accessControl');
 const TASK_UPLOAD_DIR = path.join(__dirname, '..', 'uploads', 'tasks');
 
-const removeUploadedFiles = (files = []) => {
-  files.forEach((file) => fs.promises.unlink(file.path).catch(() => {}));
+const removeUploadedFiles = async (files = []) => {
+  const results = await Promise.allSettled(files.map((file) => fs.promises.unlink(file.path)));
+  results.filter((result) => result.status === 'rejected').forEach((result) => {
+    if (result.reason.code !== 'ENOENT') console.error('Unable to remove uploaded evidence:', result.reason);
+  });
 };
+
+const canAccessTask = (task, user) =>
+  user.role === 'Admin' ||
+  (user.role === 'Mentor' && sameId(task.mentorId, user._id)) ||
+  (user.role === 'Intern' && sameId(task.internId, user._id));
 
 exports.createTask = async (req, res) => {
   try {
     const mentorId = req.user.role === 'Mentor' ? req.user._id : req.body.mentorId;
-    const task = await Task.create({ ...req.body, mentorId });
+    const { internId, title, description, priority, dueDate } = req.body;
+    if (!isValidId(mentorId) || !isValidId(internId)) {
+      return res.status(400).json({ message: 'A valid mentor and intern are required' });
+    }
+    if (!await hasActiveAssignment(mentorId, internId)) {
+      return res.status(403).json({ message: 'Tasks can only be created for an active mentor-intern assignment' });
+    }
+    const task = await Task.create({ title, description, mentorId, internId, priority, dueDate });
     res.status(201).json({ message: 'Task created successfully', task });
   } catch (error) {
     res.status(500).json({ message: 'Unable to create task', error: error.message });
@@ -28,6 +44,7 @@ exports.getTasks = async (req, res) => {
 exports.getTask = async (req, res) => {
   const task = await Task.findById(req.params.id).populate('mentorId', 'name email').populate('internId', 'name email');
   if (!task) return res.status(404).json({ message: 'Task not found' });
+  if (!canAccessTask(task, req.user)) return res.status(404).json({ message: 'Task not found' });
   res.json({ task });
 };
 
@@ -35,8 +52,7 @@ exports.updateTask = async (req, res) => {
   const task = await Task.findById(req.params.id);
   if (!task) return res.status(404).json({ message: 'Task not found' });
 
-  if (req.user.role === 'Mentor' && task.mentorId.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'You can update only your tasks' });
-  if (req.user.role === 'Intern' && task.internId.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'You can update only assigned tasks' });
+  if (!canAccessTask(task, req.user)) return res.status(403).json({ message: 'You cannot update this task' });
   if (['Intern', 'Mentor'].includes(req.user.role) && req.body.status === 'Completed' && task.evidence.length === 0) {
     return res.status(400).json({ message: 'Upload at least one PDF or image before marking this task completed' });
   }
@@ -63,11 +79,11 @@ exports.uploadEvidence = async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
     if (!task) {
-      removeUploadedFiles(req.files);
+      await removeUploadedFiles(req.files);
       return res.status(404).json({ message: 'Task not found' });
     }
     if (task.internId.toString() !== req.user._id.toString()) {
-      removeUploadedFiles(req.files);
+      await removeUploadedFiles(req.files);
       return res.status(403).json({ message: 'You can upload evidence only to your assigned tasks' });
     }
     if (!req.files?.length) return res.status(400).json({ message: 'Select at least one PDF or image to upload' });
@@ -82,7 +98,7 @@ exports.uploadEvidence = async (req, res) => {
     await task.save();
     res.status(201).json({ message: 'Evidence uploaded successfully', evidence: task.evidence });
   } catch (error) {
-    removeUploadedFiles(req.files);
+    await removeUploadedFiles(req.files);
     res.status(500).json({ message: 'Unable to upload evidence', error: error.message });
   }
 };
@@ -100,7 +116,7 @@ exports.downloadEvidence = async (req, res) => {
 
     const evidence = task.evidence.find((file) => file.filename === req.params.filename);
     if (!evidence) return res.status(404).json({ message: 'Evidence file not found' });
-    res.download(path.join(TASK_UPLOAD_DIR, evidence.filename), evidence.originalName);
+    res.download(path.join(TASK_UPLOAD_DIR, path.basename(evidence.filename)), evidence.originalName);
   } catch (error) {
     res.status(500).json({ message: 'Unable to download evidence', error: error.message });
   }
@@ -109,17 +125,40 @@ exports.downloadEvidence = async (req, res) => {
 exports.deleteTask = async (req, res) => {
   const task = await Task.findById(req.params.id);
   if (!task) return res.status(404).json({ message: 'Task not found' });
-  if (req.user.role === 'Mentor' && task.mentorId.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'You can delete only your tasks' });
+  if (req.user.role !== 'Admin' && !(req.user.role === 'Mentor' && sameId(task.mentorId, req.user._id))) {
+    return res.status(403).json({ message: 'You can delete only your tasks' });
+  }
+  await Promise.all((task.evidence || []).map((file) => {
+    const filePath = path.join(TASK_UPLOAD_DIR, path.basename(file.filename));
+    return fs.promises.unlink(filePath).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+  }));
   await task.deleteOne();
   res.json({ message: 'Task deleted successfully' });
 };
 
 exports.getInternTasks = async (req, res) => {
-  const tasks = await Task.find({ internId: req.params.internId }).populate('mentorId', 'name email').populate('internId', 'name email');
+  const { internId } = req.params;
+  if (!isValidId(internId)) return res.status(400).json({ message: 'Invalid intern ID' });
+  if (req.user.role === 'Intern' && !sameId(internId, req.user._id)) {
+    return res.status(403).json({ message: 'You can view only your tasks' });
+  }
+  if (req.user.role === 'Mentor' && !await hasActiveAssignment(req.user._id, internId)) {
+    return res.status(403).json({ message: 'You can view tasks only for your assigned interns' });
+  }
+  const filter = { internId };
+  if (req.user.role === 'Mentor') filter.mentorId = req.user._id;
+  const tasks = await Task.find(filter).populate('mentorId', 'name email').populate('internId', 'name email');
   res.json({ tasks, count: tasks.length });
 };
 
 exports.getMentorTasks = async (req, res) => {
-  const tasks = await Task.find({ mentorId: req.params.mentorId }).populate('mentorId', 'name email').populate('internId', 'name email');
+  const { mentorId } = req.params;
+  if (!isValidId(mentorId)) return res.status(400).json({ message: 'Invalid mentor ID' });
+  if (req.user.role === 'Mentor' && !sameId(mentorId, req.user._id)) {
+    return res.status(403).json({ message: 'You can view only your tasks' });
+  }
+  const tasks = await Task.find({ mentorId }).populate('mentorId', 'name email').populate('internId', 'name email');
   res.json({ tasks, count: tasks.length });
 };

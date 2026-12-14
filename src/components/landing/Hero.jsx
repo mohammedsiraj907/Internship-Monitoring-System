@@ -9,14 +9,9 @@ const Hero = () => {
   const handleScrollToFeatures = (e) => {
     e.preventDefault();
     const element = document.getElementById('features');
-    if (element) {
-      const offsetTop = element.getBoundingClientRect().top + window.scrollY;
-      const navbarHeight = 80;
-      window.scrollTo({
-        top: offsetTop - navbarHeight,
-        behavior: 'smooth',
-      });
-    }
+    if (!element) return;
+    const offsetTop = element.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: offsetTop - 80, behavior: 'smooth' });
   };
 
   return (

@@ -2,11 +2,12 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-const signToken = (user) => jwt.sign(
-  { id: user._id, role: user.role },
-  process.env.JWT_SECRET || 'mentortrack_dev_secret',
-  { expiresIn: '7d' }
-);
+const signToken = (user) => {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET.startsWith('replace_')) {
+    throw new Error('JWT_SECRET is not configured with a sufficiently strong value');
+  }
+  return jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
+};
 
 exports.login = async (req, res) => {
   try {
@@ -39,8 +40,8 @@ exports.register = async (req, res) => {
     if (!name || !email || !password || !role) {
       return res.status(400).json({ message: 'Name, email, password, and role are required' });
     }
-    if (!['Admin', 'Mentor', 'Intern'].includes(role)) {
-      return res.status(400).json({ message: 'Role must be Admin, Mentor, or Intern' });
+    if (!['Mentor', 'Intern'].includes(role)) {
+      return res.status(400).json({ message: 'Public registration is limited to Mentor and Intern accounts' });
     }
     if (password.length < 6) {
       return res.status(400).json({ message: 'Password must be at least 6 characters' });
@@ -60,7 +61,8 @@ exports.register = async (req, res) => {
       user: { id: user._id, name: user.name, email: user.email, role: user.role }
     });
   } catch (error) {
-    res.status(500).json({ message: 'Registration failed', error: error.message });
+    const statusCode = error.code === 11000 ? 409 : 500;
+    res.status(statusCode).json({ message: 'Registration failed', error: error.message });
   }
 };
 
@@ -68,27 +70,27 @@ exports.me = async (req, res) => {
   res.json({ user: req.user });
 };
 
-exports.resetPassword = async (req, res) => {
+exports.updatePassword = async (req, res) => {
   try {
-    const { email, newPassword } = req.body;
-    if (!email || !newPassword) {
-      return res.status(400).json({ message: 'Email and new password are required' });
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: 'Current and new passwords are required' });
     }
     if (newPassword.length < 6) {
       return res.status(400).json({ message: 'Password must be at least 6 characters' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() });
-    if (!user) {
-      return res.status(404).json({ message: 'Account not found with this email' });
-    }
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Account not found' });
+    const currentPasswordMatches = await bcrypt.compare(currentPassword, user.password);
+    if (!currentPasswordMatches) return res.status(401).json({ message: 'Current password is incorrect' });
 
     const hashed = await bcrypt.hash(newPassword, 10);
     user.password = hashed;
     await user.save();
 
-    res.json({ message: 'Password reset successful. You can now login with your new password.' });
+    res.json({ message: 'Password changed successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Password reset failed', error: error.message });
+    res.status(500).json({ message: 'Password change failed', error: error.message });
   }
 };

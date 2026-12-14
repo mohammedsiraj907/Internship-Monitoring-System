@@ -6,11 +6,13 @@ const Meeting = require('../models/Meeting');
 exports.getInterns = async (req, res) => {
   const assignments = await Assignment.find({ mentorId: req.user._id, status: 'Active' }).populate('internId', 'name email project education');
   const interns = await Promise.all(assignments.map(async (a) => {
+    if (!a.internId) return null;
     const total = await Task.countDocuments({ mentorId: req.user._id, internId: a.internId._id });
     const completed = await Task.countDocuments({ mentorId: req.user._id, internId: a.internId._id, status: 'Completed' });
     return { assignmentId: a._id, projectName: a.projectName, progress: total ? Math.round((completed / total) * 100) : 0, status: a.status, intern: a.internId };
   }));
-  res.json({ interns, count: interns.length });
+  const activeInterns = interns.filter(Boolean);
+  res.json({ interns: activeInterns, count: activeInterns.length });
 };
 
 exports.getTasks = async (req, res) => {

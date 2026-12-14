@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/authContextValue';
 import { 
   LayoutDashboard, 
   Users, 
@@ -10,7 +10,8 @@ import {
   Calendar, 
   LogOut,
   GraduationCap,
-  TrendingUp
+  TrendingUp,
+  KeyRound
 } from 'lucide-react';
 
 const Sidebar = ({ role }) => {
@@ -55,7 +56,10 @@ const Sidebar = ({ role }) => {
     { path: '/intern/meetings', icon: Calendar, label: 'Meetings' },
   ];
 
-  const links = role === 'Admin' ? adminLinks : role === 'Mentor' ? mentorLinks : internLinks;
+  const links = [
+    ...(role === 'Admin' ? adminLinks : role === 'Mentor' ? mentorLinks : internLinks),
+    { path: '/reset-password', icon: KeyRound, label: 'Change Password' }
+  ];
   const roleColor = role === 'Admin' ? 'var(--primary-royal)' : role === 'Mentor' ? '#8B5CF6' : 'var(--accent-cyan)';
 
   return (

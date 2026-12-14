@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import StatCard from '../components/StatCard';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../context/toastContextValue';
 import { getLoggedInUser } from '../services/dataService';
 import { fetchMentorInterns } from '../services/userService';
-import { fetchTasks, createNewTask, updateExistingTask, downloadTaskEvidence } from '../services/taskService';
+import { fetchTasks, createNewTask, updateExistingTask, downloadTaskEvidence, getEvidenceDownloadErrorMessage } from '../services/taskService';
 import { 
   Users, 
   CheckSquare, 
@@ -146,7 +146,7 @@ const MentorTasks = () => {
       link.remove();
       window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      showToast(error.response?.data?.message || 'Unable to download evidence', 'error');
+      showToast(await getEvidenceDownloadErrorMessage(error, 'Unable to download evidence'), 'error');
     }
   };
 
